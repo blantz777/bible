@@ -1,0 +1,102 @@
+# Stories and passages people ask for by a name the text itself may never use.
+# One per line, tab-separated: title, reference, then the names people type (separated by |).
+# A reference is "Book 3", "Book 3:16", "Book 3:1-21" or "Book 5:1-7:29". Edit freely; the server
+# checks every line as it starts and reports any it cannot place.
+The Creation	Genesis 1:1-2:3	creation|creation story|creation of the world|six days of creation|seven days of creation
+Adam and Eve	Genesis 3:1-24	adam and eve|fall of man|garden of eden|forbidden fruit|original sin
+Cain and Abel	Genesis 4:1-16	cain and abel|my brother's keeper
+Noah's Ark	Genesis 6:9-9:17	noah's ark|noah and the ark|noah and the flood|the flood|the great flood|noah
+The Tower of Babel	Genesis 11:1-9	tower of babel|babel
+The Call of Abraham	Genesis 12:1-9	call of abraham|call of abram|abraham's call
+Sodom and Gomorrah	Genesis 19:1-29	sodom and gomorrah|lot's wife|pillar of salt
+The Sacrifice of Isaac	Genesis 22:1-19	sacrifice of isaac|binding of isaac|abraham and isaac
+Jacob and Esau	Genesis 25:27-34	jacob and esau|esau's birthright|mess of pottage
+Jacob's Ladder	Genesis 28:10-22	jacob's ladder|jacob's dream
+Jacob Wrestles with the Angel	Genesis 32:22-32	jacob wrestles|jacob wrestling|wrestling with the angel|wrestles with god
+Joseph and the Coat of Many Colours	Genesis 37:1-36	coat of many colors|coat of many colours|joseph's coat|joseph and his brothers|joseph sold into slavery
+Moses in the Bulrushes	Exodus 2:1-10	baby moses|moses in the bulrushes|moses in the basket|birth of moses
+The Burning Bush	Exodus 3:1-15	burning bush|moses and the burning bush
+The Ten Plagues	Exodus 7:14-12:30	ten plagues|plagues of egypt|ten plagues of egypt
+The Passover	Exodus 12:1-30	passover|first passover
+Crossing the Red Sea	Exodus 14:5-31	red sea|parting of the red sea|crossing the red sea|parting the red sea
+The Ten Commandments	Exodus 20:1-17	ten commandments|10 commandments|decalogue
+The Golden Calf	Exodus 32:1-35	golden calf
+The Priestly Blessing	Numbers 6:22-27	priestly blessing|aaronic blessing|aaron's blessing|the lord bless you and keep you
+Balaam's Donkey	Numbers 22:21-35	balaam's donkey|balaam's ass|talking donkey|balaam
+The Shema	Deuteronomy 6:4-9	shema|hear o israel
+The Walls of Jericho	Joshua 6:1-27	walls of jericho|battle of jericho|jericho|joshua and jericho
+Samson and Delilah	Judges 16:4-31	samson and delilah|samson's hair|samson
+Ruth and Naomi	Ruth 1:1-22	ruth and naomi|whither thou goest|where you go i will go
+David and Goliath	1 Samuel 17:1-58	david and goliath|goliath
+David and Bathsheba	2 Samuel 11:1-27	david and bathsheba|bathsheba
+The Wisdom of Solomon	1 Kings 3:16-28	wisdom of solomon|solomon and the baby|solomon and the two mothers|judgment of solomon|judgement of solomon|split the baby
+Elijah and the Prophets of Baal	1 Kings 18:20-40	prophets of baal|elijah on mount carmel|mount carmel|elijah and baal
+The Still Small Voice	1 Kings 19:9-13	still small voice
+Elijah and the Chariot of Fire	2 Kings 2:1-12	chariot of fire|chariots of fire|elijah taken up
+The Shepherd's Psalm	Psalm 23	shepherd's psalm|shepherd psalm|the lord is my shepherd|twenty third psalm|23rd psalm
+A Time for Everything	Ecclesiastes 3:1-8	a time for everything|time for everything|to every thing there is a season|to everything there is a season|turn turn turn
+The Virtuous Woman	Proverbs 31:10-31	virtuous woman|proverbs 31 woman|wife of noble character|capable wife
+The Suffering Servant	Isaiah 52:13-53:12	suffering servant|man of sorrows
+The Valley of Dry Bones	Ezekiel 37:1-14	dry bones|valley of dry bones
+The Fiery Furnace	Daniel 3:1-30	fiery furnace|shadrach meshach and abednego|shadrach|burning furnace
+The Writing on the Wall	Daniel 5:1-31	writing on the wall|handwriting on the wall|belshazzar's feast|belshazzar
+Daniel in the Lions' Den	Daniel 6:1-28	lions' den|lion's den|lions den|daniel and the lions
+Jonah and the Whale	Jonah 1:1-2:10	jonah and the whale|jonah and the great fish|jonah
+The Word Became Flesh	John 1:1-14	the word became flesh|word became flesh|word was made flesh|in the beginning was the word
+The Annunciation	Luke 1:26-38	annunciation|angel gabriel and mary|gabriel visits mary
+The Magnificat	Luke 1:46-55	magnificat|mary's song|song of mary
+The Christmas Story	Luke 2:1-20	christmas story|christmas|nativity|birth of jesus|birth of christ|jesus is born|shepherds and angels|away in a manger
+The Wise Men	Matthew 2:1-12	wise men|three wise men|magi|three kings|star of bethlehem
+The Baptism of Jesus	Matthew 3:13-17	baptism of jesus|jesus is baptized|jesus baptised|john baptizes jesus
+The Temptation of Jesus	Matthew 4:1-11	temptation of jesus|temptation of christ|jesus in the wilderness|temptation in the wilderness|jesus tempted
+The Sermon on the Mount	Matthew 5:1-7:29	sermon on the mount
+The Beatitudes	Matthew 5:1-12	beatitudes|blessed are the meek|blessed are the poor in spirit
+Salt and Light	Matthew 5:13-16	salt and light|salt of the earth|light of the world|city on a hill
+The Lord's Prayer	Matthew 6:9-13	lord's prayer|our father|our father who art in heaven|our father which art in heaven
+The Golden Rule	Matthew 7:12	golden rule|do unto others
+The Wise and Foolish Builders	Matthew 7:24-27	wise and foolish builders|house on the rock|house built on sand|house on sand
+The Parable of the Sower	Matthew 13:1-23	parable of the sower|the sower|sower and the seed
+The Mustard Seed	Matthew 13:31-32	parable of the mustard seed
+Feeding the Five Thousand	Matthew 14:13-21	feeding the five thousand|feeding of the five thousand|feeding the 5000|loaves and fishes|five loaves and two fish|five loaves
+Walking on Water	Matthew 14:22-33	walking on water|jesus walks on water|walks on water|walked on water|peter walks on water
+The Greatest Commandment	Matthew 22:34-40	greatest commandment|great commandment|love thy neighbour as thyself|love your neighbor as yourself
+The Transfiguration	Matthew 17:1-9	transfiguration
+The Good Samaritan	Luke 10:25-37	good samaritan|who is my neighbor|who is my neighbour
+Mary and Martha	Luke 10:38-42	mary and martha|martha and mary
+The Lost Sheep	Luke 15:3-7	lost sheep|ninety and nine|ninety nine sheep
+The Lost Coin	Luke 15:8-10	lost coin
+The Prodigal Son	Luke 15:11-32	prodigal son|prodigal|lost son
+The Rich Man and Lazarus	Luke 16:19-31	rich man and lazarus|lazarus and the rich man|dives and lazarus
+Zacchaeus	Luke 19:1-10	zacchaeus|zaccheus|wee little man
+The Rich Young Ruler	Mark 10:17-27	rich young ruler|rich young man|eye of a needle|camel through the eye of a needle
+The Widow's Mite	Mark 12:41-44	widow's mite|widow's offering|widow's two mites
+The Parable of the Talents	Matthew 25:14-30	parable of the talents|the talents|well done good and faithful servant
+The Sheep and the Goats	Matthew 25:31-46	sheep and the goats|sheep and goats|least of these
+The Wedding at Cana	John 2:1-11	wedding at cana|water into wine|water to wine
+Nicodemus	John 3:1-21	nicodemus|born again|you must be born again
+The Woman at the Well	John 4:5-42	woman at the well|samaritan woman|living water
+The Woman Caught in Adultery	John 8:1-11	woman caught in adultery|cast the first stone|first stone|go and sin no more
+The Good Shepherd	John 10:1-18	good shepherd|i am the good shepherd
+The Raising of Lazarus	John 11:1-44	raising of lazarus|lazarus raised|lazarus come forth|jesus raises lazarus
+The Vine and the Branches	John 15:1-8	vine and the branches|vine and branches|i am the vine|true vine
+The Triumphal Entry	Matthew 21:1-11	triumphal entry|palm sunday|jesus enters jerusalem
+Cleansing the Temple	Matthew 21:12-13	cleansing the temple|cleansing of the temple|money changers|moneychangers|den of thieves
+Washing the Disciples' Feet	John 13:1-17	washing the disciples' feet|washing of feet|washes their feet|foot washing|washing feet
+The Last Supper	Matthew 26:17-30	last supper|lord's supper|communion|this is my body
+The Garden of Gethsemane	Matthew 26:36-46	gethsemane|garden of gethsemane|agony in the garden
+Peter's Denial	Luke 22:54-62	peter's denial|peter denies jesus|peter denies christ|before the cock crows|before the rooster crows
+The Crucifixion	Luke 23:26-49	crucifixion|jesus on the cross|death of jesus|good friday|calvary|golgotha
+The Resurrection	Matthew 28:1-10	resurrection|empty tomb|easter|easter story|he is risen
+The Road to Emmaus	Luke 24:13-35	road to emmaus|emmaus
+Doubting Thomas	John 20:24-29	doubting thomas
+The Great Commission	Matthew 28:16-20	great commission|go and make disciples
+The Ascension	Acts 1:6-11	ascension|jesus ascends|ascension of jesus
+Pentecost	Acts 2:1-13	pentecost|day of pentecost|tongues of fire
+The Stoning of Stephen	Acts 7:54-60	stoning of stephen|stephen is stoned|martyrdom of stephen
+The Road to Damascus	Acts 9:1-19	road to damascus|conversion of saul|conversion of paul|saul's conversion|paul's conversion
+The Love Chapter	1 Corinthians 13:1-13	love chapter|love is patient|love is patient love is kind|faith hope and love|faith hope and charity
+The Fruit of the Spirit	Galatians 5:22-23	fruit of the spirit|fruits of the spirit
+The Armour of God	Ephesians 6:10-18	armour of god|armor of god|full armor of god|whole armour of god
+The Faith Chapter	Hebrews 11:1-40	faith chapter|hall of faith|heroes of faith
+The Four Horsemen	Revelation 6:1-8	four horsemen|four horsemen of the apocalypse
+A New Heaven and a New Earth	Revelation 21:1-7	new heaven and new earth|new heaven and a new earth|new jerusalem

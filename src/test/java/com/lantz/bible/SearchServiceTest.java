@@ -1,0 +1,324 @@
+package com.lantz.bible;
+
+import static com.lantz.bible.Fixtures.CANON;
+import static com.lantz.bible.Fixtures.JOHN_3_16;
+import static com.lantz.bible.Fixtures.stream;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.when;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.lantz.bible.QdrantClient.Found;
+import com.lantz.bible.QdrantClient.Verse;
+import com.lantz.bible.Views.Hit;
+import com.lantz.bible.Views.Line;
+import com.lantz.bible.Views.Search;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class SearchServiceTest {
+
+  private static final String NAMES =
+      "Short Story\tGenesis 1:30-2:2\tshort story\nThe Beginning\tGenesis 1:1-2\tbeginning\n";
+  private static final String TOPICS =
+      "Light\tlight\tGenesis 1:3-5;Genesis 1:31-2:1;John 3:16;John 3:17\n";
+
+  /**
+   * A Qdrant that answers each search from a list by what the search asks for: "kjv/verse",
+   * "web/passage", "kjv/phrase:the words", "web/text:the words", "kjv/among". Every verse has the
+   * words "kjv 7" and "web 7".
+   */
+  private static final class FakeQdrant extends QdrantClient {
+    private final Map<String, List<Found>> answers = new HashMap<>();
+    private final List<List<String>> runs = new ArrayList<>();
+    private final Set<Integer> missing = new HashSet<>();
+    private final Set<Integer> noModern = new HashSet<>();
+
+    FakeQdrant() {
+      super(Fixtures.props("http://unused", ""));
+    }
+
+    void answer(final String search, final Integer... ids) {
+      answers.put(search, List.of(ids).stream().map(id -> new Found(id, id)).toList());
+    }
+
+    void passages(final String search, final Found... passages) {
+      answers.put(search, List.of(passages));
+    }
+
+    private static String key(final ObjectNode search) {
+      final String using = search.path("using").asText();
+      final JsonNode must = search.path("filter").path("must").path(0);
+      final JsonNode match = must.path("match");
+      if (must.has("has_id")) return using + "/among";
+      if (match.has("phrase")) return using + "/phrase:" + match.path("phrase").asText();
+      if (match.has("text")) return using + "/text:" + match.path("text").asText();
+      return using + "/" + match.path("value").asText();
+    }
+
+    @Override
+    public List<List<Found>> run(final List<ObjectNode> searches) {
+      final List<String> keys = searches.stream().map(FakeQdrant::key).toList();
+      runs.add(keys);
+      return keys.stream().map(k -> answers.getOrDefault(k, List.of())).toList();
+    }
+
+    @Override
+    public Map<Integer, Verse> words(final Collection<Integer> ids) {
+      final Map<Integer, Verse> words = new HashMap<>();
+      for (final int id : ids) {
+        if (!missing.contains(id)) {
+          words.put(id, new Verse("kjv " + id, noModern.contains(id) ? "" : "web " + id));
+        }
+      }
+      return words;
+    }
+  }
+
+  private final FakeQdrant qdrant = new FakeQdrant();
+  private final Embedder embedder = mock(Embedder.class);
+  private SearchService search;
+
+  @BeforeEach
+  void setUp() throws Exception {
+    when(embedder.embed(anyString())).thenReturn(new float[] {1f});
+    search =
+        new SearchService(
+            qdrant,
+            embedder,
+            CANON,
+            new Lists(CANON, stream(NAMES), stream(TOPICS)),
+            Fixtures.props("http://unused", ""));
+  }
+
+  private static List<String> numbers(final Hit hit) {
+    return hit.verses().stream().map(Line::n).toList();
+  }
+
+  @Test
+  void anEmptyQuestionFindsNothingAndAsksNothing() throws Exception {
+    assertThat(search.search("  ")).isEqualTo(new Search("empty", false, List.of()));
+    assertThat(search.search("?!")).isEqualTo(new Search("search", false, List.of()));
+    assertThat(search.search("\"\"")).isEqualTo(new Search("search", false, List.of()));
+    assertThat(search.search("\"?\"")).isEqualTo(new Search("search", true, List.of()));
+    verifyNoInteractions(embedder);
+    assertThat(qdrant.runs).isEmpty();
+  }
+
+  @Test
+  void aReferenceIsLookedUpWithTheVersesAskedForMarked() throws Exception {
+    qdrant.missing.add(JOHN_3_16 - 2);
+
+    final Search found = search.search("John 3:16");
+
+    assertThat(found.kind()).isEqualTo("reference");
+    assertThat(found.hits())
+        .containsExactly(
+            new Hit(
+                "John 3:16",
+                null,
+                null,
+                "John 3",
+                "reference",
+                null,
+                List.of(
+                    new Line("15", "kjv 26135", false, null),
+                    new Line("16", "kjv 26136", true, null),
+                    new Line("17", "kjv 26137", false, null),
+                    new Line("18", "kjv 26138", false, null))));
+    verifyNoInteractions(embedder);
+  }
+
+  @Test
+  void aChapterIsShownWholeWithNothingMarked() throws Exception {
+    final Hit chapter = search.search("gen 2").hits().get(0);
+
+    assertThat(chapter.ref()).isEqualTo("Genesis 2");
+    assertThat(chapter.chapter()).isEqualTo("Genesis 2");
+    assertThat(chapter.verses()).hasSize(25).noneMatch(Line::hit);
+  }
+
+  @Test
+  void wordsInQuotesFindOnlyVersesWithExactlyThoseWords() throws Exception {
+    qdrant.answer("kjv/phrase:short story light", 100, 101);
+
+    final Search found = search.search("\"Short story, light\"");
+
+    assertThat(found.exact()).isTrue();
+    assertThat(qdrant.runs).containsExactly(List.of("kjv/phrase:short story light"));
+    verify(embedder).embed("Short story, light");
+    assertThat(found.hits())
+        .containsExactly(
+            new Hit(
+                "Genesis 4:21-22",
+                null,
+                null,
+                "Genesis 4",
+                "words",
+                null,
+                List.of(
+                    new Line("20", "kjv 99", false, null),
+                    new Line("21", "kjv 100", true, "web 100"),
+                    new Line("22", "kjv 101", true, "web 101"),
+                    new Line("23", "kjv 102", false, null))));
+  }
+
+  @Test
+  void aQuestionIsSearchedByWordsAndMeaningInBothWordingsAndTheListsAreMerged() throws Exception {
+    qdrant.answer("kjv/verse", 100, 200);
+    qdrant.answer("web/verse", 200, 300);
+    qdrant.passages("kjv/passage", new Found(400, 403));
+    qdrant.passages("web/passage", new Found(500, 503));
+    qdrant.answer("kjv/among", 402, 400);
+    qdrant.answer("web/among", 501);
+    qdrant.answer("kjv/phrase:love thy neighbour", 600);
+    qdrant.answer("kjv/text:love thy neighbour", 600, 100);
+    qdrant.answer("web/text:love thy neighbour", 100, 700);
+
+    final Search found = search.search("\"Love thy neighbour");
+
+    assertThat(found.exact()).isFalse();
+    assertThat(qdrant.runs)
+        .containsExactly(
+            List.of(
+                "kjv/verse",
+                "web/verse",
+                "kjv/passage",
+                "web/passage",
+                "kjv/phrase:love thy neighbour",
+                "kjv/text:love thy neighbour",
+                "web/text:love thy neighbour"),
+            List.of("kjv/among", "web/among"));
+    // 100 has the words and is close in meaning; 600 and 700 have the words (700 in today's
+    // English); 200 is close in both wordings; 402 and 501 are their passages' best verses.
+    assertThat(found.hits())
+        .extracting(Hit::ref, Hit::how)
+        .containsExactly(
+            org.assertj.core.groups.Tuple.tuple(CANON.ref(100), "words"),
+            org.assertj.core.groups.Tuple.tuple(CANON.ref(600), "words"),
+            org.assertj.core.groups.Tuple.tuple(CANON.ref(700), "modern"),
+            org.assertj.core.groups.Tuple.tuple(CANON.ref(200), "meaning"),
+            org.assertj.core.groups.Tuple.tuple(CANON.ref(402), "meaning"),
+            org.assertj.core.groups.Tuple.tuple(CANON.ref(501), "meaning"),
+            org.assertj.core.groups.Tuple.tuple(CANON.ref(300), "meaning"));
+  }
+
+  @Test
+  void versesNextToEachOtherAreOnePlaceInsideTheirChapter() throws Exception {
+    qdrant.answer("kjv/verse", 100, 101, 99, 103, 30, 31);
+    qdrant.passages("kjv/passage", new Found(400, 403));
+    qdrant.noModern.add(100);
+    qdrant.missing.add(98);
+
+    final List<Hit> hits = search.search("peace").hits();
+
+    assertThat(qdrant.runs.get(1)).containsExactly("kjv/among");
+    assertThat(hits)
+        .extracting(Hit::ref)
+        .containsExactly("Genesis 4:20-22", "Genesis 4:24", "Genesis 1:31", "Genesis 2:1");
+    assertThat(hits.get(0).verses())
+        .containsExactly(
+            new Line("20", "kjv 99", true, "web 99"),
+            new Line("21", "kjv 100", true, null),
+            new Line("22", "kjv 101", true, "web 101"),
+            new Line("23", "kjv 102", false, null));
+    assertThat(numbers(hits.get(1))).containsExactly("23", "24", "25");
+    assertThat(numbers(hits.get(2))).containsExactly("30", "31");
+    assertThat(numbers(hits.get(3))).containsExactly("1", "2");
+  }
+
+  @Test
+  void showsTenPlacesAtMost() throws Exception {
+    qdrant.answer(
+        "kjv/verse", 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 1001);
+    qdrant.passages("web/passage", new Found(5000, 5003));
+    qdrant.answer("web/among", 5002);
+
+    final List<Hit> hits = search.search("peace").hits();
+
+    assertThat(qdrant.runs.get(1)).containsExactly("web/among");
+    assertThat(hits).hasSize(SearchService.PLACES);
+    assertThat(hits.get(0).ref()).isEqualTo("Genesis 34:20-21");
+    assertThat(hits.get(1).ref()).isEqualTo(CANON.ref(5002));
+    assertThat(hits.get(9).ref()).isEqualTo(CANON.ref(1800));
+  }
+
+  @Test
+  void aQuestionOfLittleWordsIsSearchedByMeaningAndAsAPhrase() throws Exception {
+    assertThat(search.search("what is the").hits()).isEmpty();
+
+    assertThat(qdrant.runs)
+        .containsExactly(
+            List.of(
+                "kjv/verse", "web/verse", "kjv/passage", "web/passage", "kjv/phrase:what is the"));
+  }
+
+  @Test
+  void aStoryAskedForByNameAndATopicsPassagesComeFirst() throws Exception {
+    // 30 is inside the story, 26136 and 3 inside the topic's passages: not shown twice.
+    qdrant.answer("kjv/verse", 30, JOHN_3_16, 5000, 3);
+
+    final List<Hit> hits = search.search("a short story about light").hits();
+
+    assertThat(hits).hasSize(4);
+    assertThat(hits.get(0))
+        .isEqualTo(
+            new Hit(
+                "Genesis 1:30-2:2",
+                "Short Story",
+                null,
+                "Genesis 1",
+                "name",
+                "Goes on to Genesis 2:2.",
+                List.of(
+                    new Line("30", "kjv 29", false, null),
+                    new Line("31", "kjv 30", false, null),
+                    new Line("2:1", "kjv 31", false, null))));
+    // "Genesis 1:31-2:1" is part of the story already, and two passages are the most.
+    assertThat(hits.get(1))
+        .isEqualTo(
+            new Hit(
+                "Genesis 1:3-5",
+                null,
+                "Light",
+                "Genesis 1",
+                "topic",
+                "Goes on to Genesis 1:5.",
+                List.of(new Line("3", "kjv 2", false, null), new Line("4", "kjv 3", false, null))));
+    assertThat(hits.get(2))
+        .isEqualTo(
+            new Hit(
+                "John 3:16",
+                null,
+                "Light",
+                "John 3",
+                "topic",
+                null,
+                List.of(new Line("16", "kjv 26136", false, null))));
+    assertThat(hits.get(3).ref()).isEqualTo(CANON.ref(5000));
+    assertThat(hits.get(3).how()).isEqualTo("meaning");
+  }
+
+  @Test
+  void aPassageFromAChaptersStartIsNumberedPlainlyAndAMissingVerseIsLeftOut() throws Exception {
+    qdrant.missing.add(30);
+
+    final List<Hit> hits = search.search("the short story of the beginning").hits();
+
+    assertThat(hits).extracting(Hit::title).containsExactly("Short Story", "The Beginning");
+    assertThat(numbers(hits.get(0))).containsExactly("30", "2:1");
+    assertThat(numbers(hits.get(1))).containsExactly("1", "2");
+    assertThat(hits.get(1).more()).isNull();
+  }
+}

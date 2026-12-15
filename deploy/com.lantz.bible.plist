@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  launchd daemon for the Bible app (port 8093) on defiant. Same pattern as the router and
+  git-agent: a system daemon running as brian.
+
+  Deploy: ~/git/ai/bible/deploy.sh (checks, builds, copies to ~/ai-env/bible, restarts via restart.sh).
+
+  Install (once):
+    mkdir -p ~/ai-env/bible && ~/git/ai/bible/deploy.sh    (or copy the jar + run.sh there by hand)
+    sudo cp ~/git/ai/bible/deploy/com.lantz.bible.plist /Library/LaunchDaemons/
+    sudo chown root:wheel /Library/LaunchDaemons/com.lantz.bible.plist
+    sudo chmod 644 /Library/LaunchDaemons/com.lantz.bible.plist
+    sudo launchctl bootstrap system /Library/LaunchDaemons/com.lantz.bible.plist
+  Restart: ~/git/ai/bible/restart.sh   Stop / uninstall: sudo launchctl bootout system/com.lantz.bible
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.lantz.bible</string>
+
+  <key>UserName</key>
+  <string>brian</string>
+  <key>GroupName</key>
+  <string>staff</string>
+
+  <key>WorkingDirectory</key>
+  <string>/Users/brian/ai-env/bible</string>
+
+  <key>ProgramArguments</key>
+  <array>
+    <string>/bin/bash</string>
+    <string>/Users/brian/ai-env/bible/run.sh</string>
+  </array>
+
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>/Users/brian</string>
+    <key>JAVA_HOME</key>
+    <string>/Users/brian/.sdkman/candidates/java/current</string>
+    <key>PATH</key>
+    <string>/Users/brian/.sdkman/candidates/java/current/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+
+  <key>RunAtLoad</key>
+  <true/>
+
+  <!-- Restart if the JVM exits abnormally, but not after a clean shutdown. -->
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+
+  <!-- run.sh writes the JVM output to ~/ai-env/bible/logs/bible.log; this catches run.sh itself. -->
+  <key>StandardOutPath</key>
+  <string>/Users/brian/ai-env/bible/logs/launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/brian/ai-env/bible/logs/launchd.log</string>
+</dict>
+</plist>

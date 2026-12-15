@@ -2,9 +2,12 @@
 
 A verse of the day and a Bible search, one page with two views, on port 8093.
 
-- **Today**: the date picks one verse from about 2,750 that can stand alone, so everyone sees the
-  same verse all day and any day can be shown again (`?date=2026-12-25`). With it: the verses
-  around it, verses elsewhere that say something close, and the days before and after.
+- **Today**: one verse a day, from about 2,750 that can stand alone. A `@Scheduled` job picks it
+  once a day in the early hours (`bible.daily-cron`, 00:05 by the machine's clock) and the app
+  keeps it until the next pick, so everyone sees the same verse all day. The date itself chooses
+  the verse, so nothing is stored and any day can be shown again (`?date=2026-12-25`). With it:
+  the verses around it, verses elsewhere that say something close, and the days before and after.
+  After a restart, or a pick that failed, the first reader of the day has it picked.
 - **Search** (`?q=worry`): one box takes
   - a reference (`John 3:16`, `ps 23`, `1 cor 13:4-7`, `ii kings 4`): looked up;
   - words in quotes (`"still small voice"`): the verses with exactly those words;
@@ -43,7 +46,8 @@ whose longest word or phrase is in the question.
 
 | | |
 |---|---|
-| `GET /api/today?date=2026-12-14` | that day's verse (no date: the server's today) |
+| `GET /api/today` | the verse of the day, as picked in the early hours |
+| `GET /api/today?date=2026-12-14` | that day's verse |
 | `GET /api/like?id=26136` | four verses close to that one, from elsewhere |
 | `GET /api/search?q=...` | `kind` (`empty`, `reference`, `search`), `exact`, `hits` |
 
@@ -60,7 +64,15 @@ be reached.
 The page (`frontend/`, Vite) uses relative paths, so it also works under a path of another site.
 Settings are `bible.*` in `application.properties`.
 
-## Not done yet
+## Deploy
 
-Not in git, Forgejo or CI; no `deploy.sh`, launchd plist or `cluster.bible.port` in
-`cluster.properties`; not on www.blantz.net.
+On defiant under launchd (`com.lantz.bible`, `deploy/com.lantz.bible.plist`; its header has the
+one-time install). `./deploy.sh` checks, builds, keeps the jar as a release in `~/ai-env/bible`,
+restarts and smoke-tests (`cluster-build/ops/smoke.sh bible`); `./deploy.sh --rollback` goes back
+one release. `./restart.sh` restarts and waits for the health endpoint.
+
+## Under a path of another site
+
+The page and its API use relative paths, so a reverse proxy can serve the app under any path
+(`/bible/`) by passing that path on to `http://defiant.blantz.net:8093/`. `?q=` in the address
+opens the search, so a link to `/bible/?q=` is a link to the search.

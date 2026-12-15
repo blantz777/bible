@@ -1,0 +1,19 @@
+{
+  "name": "bible",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Bible — a verse of the day and a search by reference, words or meaning",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run --coverage"
+  },
+  "devDependencies": {
+    "@vitest/coverage-v8": "^4.1.12",
+    "jsdom": "^29.1.1",
+    "vite": "^8.3.6",
+    "vitest": "^4.1.12"
+  }
+}

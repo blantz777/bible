@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bible</title>
+  <!-- Spock's typefaces -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">📖</div>
+  <div class="header-words">
+    <div class="header-title">Bible</div>
+    <div class="header-sub">A verse for today, and a search</div>
+  </div>
+  <div class="tabs">
+    <button type="button" class="tab" id="tab-today">Today</button>
+    <button type="button" class="tab" id="tab-search">Search</button>
+  </div>
+</div>
+
+<div class="body">
+  <div id="error-box" class="error-box hidden"></div>
+
+  <!-- ── The verse of the day ── -->
+  <div id="panel-today">
+    <div class="field-label" id="day-date"></div>
+    <div class="card verse-card">
+      <p class="verse" id="day-text"></p>
+      <p class="verse-ref" id="day-ref"></p>
+    </div>
+    <div class="action-row">
+      <button type="button" class="btn-outline" id="btn-around">Read around it</button>
+      <button type="button" class="btn-outline" id="btn-like">More like this</button>
+      <button type="button" class="btn-outline" id="btn-chapter" data-q=""></button>
+    </div>
+    <div class="card hidden" id="around"></div>
+    <div class="hidden" id="likes"></div>
+    <div class="action-row days">
+      <button type="button" class="link" id="btn-prev">‹ The day before</button>
+      <button type="button" class="link hidden" id="btn-today">Today</button>
+      <button type="button" class="link" id="btn-next">The day after ›</button>
+    </div>
+  </div>
+
+  <!-- ── The search ── -->
+  <div id="panel-search" class="hidden">
+    <form id="search-form" class="search-form">
+      <input type="text" id="q" maxlength="300" autocomplete="off"
+             placeholder="A reference, a few words, or a question" aria-label="Search the Bible" />
+      <button type="submit" class="btn">Search</button>
+    </form>
+    <div class="examples">
+      <span class="examples-label">Try</span>
+      <button type="button" class="chip" data-q="John 3:16">John 3:16</button>
+      <button type="button" class="chip" data-q="the prodigal son">the prodigal son</button>
+      <button type="button" class="chip" data-q="worry">worry</button>
+      <button type="button" class="chip" data-q="&quot;still small voice&quot;">"still small voice"</button>
+      <button type="button" class="chip" data-q="how should I treat my enemies">how should I treat my enemies</button>
+    </div>
+    <label class="modern-toggle hidden" id="modern-toggle">
+      <input type="checkbox" id="modern" /> Also show each verse found in today’s English
+    </label>
+    <div class="hint" id="search-status"></div>
+    <div id="results"></div>
+    <p class="note">
+      The words are the King James Version. Today’s English is the World English Bible. Every
+      result is the text itself; nothing here is written by a machine.
+    </p>
+  </div>
+
+</div><!-- /.body -->
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

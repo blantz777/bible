@@ -1,0 +1,92 @@
+package com.lantz.bible;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import com.lantz.bible.Views.Daily;
+import com.lantz.bible.Views.Likes;
+import com.lantz.bible.Views.Search;
+import java.io.IOException;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+
+class BibleControllerTest {
+
+  private static final LocalDate TODAY = LocalDate.of(2026, 12, 14);
+  private static final Map<String, String> UNREACHABLE =
+      Map.of("error", "The Bible can’t be reached right now. Try again in a moment.");
+
+  private final DailyService daily = mock(DailyService.class);
+  private final SearchService search = mock(SearchService.class);
+  private final BibleController controller = new BibleController(daily, search);
+
+  private static Daily day(final LocalDate date) {
+    return new Daily(date.toString(), 1, "Genesis 1:2", "Genesis 1", "text", List.of(), 10);
+  }
+
+  @Test
+  void givesTodaysVerseOrTheVerseOfADay() throws Exception {
+    final LocalDate other = LocalDate.of(2026, 1, 31);
+    when(daily.today()).thenReturn(day(TODAY));
+    when(daily.on(other)).thenReturn(day(other));
+
+    assertThat(controller.today(null).getBody()).isEqualTo(day(TODAY));
+    assertThat(controller.today(" ").getBody()).isEqualTo(day(TODAY));
+    final ResponseEntity<Object> asked = controller.today("2026-01-31");
+    assertThat(asked.getStatusCode()).isEqualTo(HttpStatus.OK);
+    assertThat(asked.getBody()).isEqualTo(day(other));
+  }
+
+  @Test
+  void whatIsNotADateIsRefused() throws Exception {
+    final ResponseEntity<Object> res = controller.today("next tuesday");
+
+    assertThat(res.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    assertThat(res.getBody())
+        .isEqualTo(Map.of("error", "That is not a date. Write it like 2026-12-14."));
+  }
+
+  @Test
+  void saysSoWhenTheCollectionCannotBeReached() throws Exception {
+    when(daily.today()).thenThrow(new IOException("Qdrant error: HTTP 500"));
+    when(daily.on(TODAY)).thenThrow(new IOException("Qdrant error: HTTP 500"));
+    when(daily.like(7)).thenThrow(new IOException("timed out"));
+    when(search.search("worry")).thenThrow(new IOException("Embedding error: HTTP 503"));
+
+    for (final ResponseEntity<Object> res :
+        List.of(
+            controller.today(null),
+            controller.today("2026-12-14"),
+            controller.like(7),
+            controller.search("worry"))) {
+      assertThat(res.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+      assertThat(res.getBody()).isEqualTo(UNREACHABLE);
+    }
+  }
+
+  @Test
+  void givesVersesLikeOne() throws Exception {
+    final Likes likes = new Likes(List.of(new Views.Like("John 3:36", "He that believeth")));
+    when(daily.like(26_136)).thenReturn(likes);
+
+    assertThat(controller.like(26_136).getBody()).isEqualTo(likes);
+  }
+
+  @Test
+  void searchesAndCutsAQuestionThatIsTooLong() throws Exception {
+    final Search found = new Search("search", false, List.of());
+    when(search.search("worry")).thenReturn(found);
+    assertThat(controller.search("worry").getBody()).isEqualTo(found);
+
+    final String longest = "a".repeat(BibleController.LONGEST_QUESTION);
+    controller.search(longest);
+    controller.search(longest + "bcd");
+    verify(search, org.mockito.Mockito.times(2)).search(longest);
+  }
+}
