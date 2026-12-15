@@ -1,5 +1,7 @@
 # Bible
 
+![The verse of the day, Isaiah 33:3, with four verses from elsewhere that say something close under it](docs/today.jpg)
+
 A verse of the day and a Bible search, one page with two views, on port 8093.
 
 - **Today**: one verse a day, from about 2,750 that can stand alone. A `@Scheduled` job picks it
@@ -17,6 +19,8 @@ A verse of the day and a Bible search, one page with two views, on port 8093.
 
 Every result is the text itself. No model writes anything; one model only turns a question into
 the vector it is searched by.
+
+![A search for worry: the chosen passages on worry come first, Matthew 6:25-34 and Philippians 4:6-7](docs/search.jpg)
 
 ## Where the text is
 
