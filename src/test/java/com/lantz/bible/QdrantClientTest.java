@@ -13,6 +13,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.github.tomakehurst.wiremock.WireMockServer;
+import com.lantz.appcommons.testing.TestNet;
 import com.lantz.bible.QdrantClient.Found;
 import com.lantz.bible.QdrantClient.Verse;
 import com.lantz.bible.QdrantClient.Wording;

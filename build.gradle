@@ -31,6 +31,7 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.wiremock:wiremock-standalone:3.0.1'
+    testImplementation testFixtures('com.lantz:app-commons:1.0.0-SNAPSHOT')    // TestNet (the apps' shared test helpers)
 }
 
 appConventions {
