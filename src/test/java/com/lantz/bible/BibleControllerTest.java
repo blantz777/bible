@@ -87,6 +87,8 @@ class BibleControllerTest {
     final String longest = "a".repeat(BibleController.LONGEST_QUESTION);
     controller.search(longest);
     controller.search(longest + "bcd");
+    controller.search("abc");
+    verify(search).search("abc");
     verify(search, org.mockito.Mockito.times(2)).search(longest);
   }
 }

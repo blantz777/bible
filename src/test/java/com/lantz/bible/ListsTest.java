@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 class ListsTest {
 
   private static final String NAMES =
-      "# title, where, names\n"
+      "# Left out\tLuke 15\tleft out\n"
           + "\n"
-          + "The Prodigal Son\tLuke 15:11-32\tprodigal son|lost son||\n"
+          + "The Prodigal Son\tLuke 15:11-32\tprodigal son||lost son\n"
           + "The Lost Sheep\tLuke 15:3-7\tlost sheep\n"
           + "The Lost Coin\tLuke 15:8-10\tlost coin|the lost\n"
           + "Nowhere\tLuke 99\tnowhere\n"
@@ -68,6 +68,9 @@ class ListsTest {
     assertThat(lists.topicIn("I am anxious")).map(Topic::title).contains("Worry");
     assertThat(lists.topicIn("I am anxious about money")).map(Topic::title).contains("Money");
     assertThat(lists.topicIn("money, and be anxious")).map(Topic::title).contains("Worry");
+    // Words of the same length: the topic listed first.
+    assertThat(lists.topicIn("money and worry")).map(Topic::title).contains("Worry");
+    assertThat(lists.namedIn("left out")).isEmpty();
     assertThat(lists.topicIn("lost")).isEmpty();
     assertThat(lists.topicIn("moneyed")).isEmpty();
   }

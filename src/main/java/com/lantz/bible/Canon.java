@@ -195,9 +195,9 @@ public class Canon {
     return new Range(first[c], first[c] + count[c] - 1);
   }
 
-  /** Whether two verses are in the same chapter (a verse that does not exist is in none). */
+  /** Whether two verses are in the same chapter. */
   public boolean sameChapter(final int a, final int b) {
-    return a >= 0 && b >= 0 && a < size() && b < size() && row(a) == row(b);
+    return row(a) == row(b);
   }
 
   /** The verse's number in its chapter. */
@@ -237,8 +237,9 @@ public class Canon {
     final Matcher m = ASKED.matcher(question.toLowerCase(Locale.ROOT).trim());
     if (!m.matches()) return Optional.empty();
     final String name = m.group(1).replace(".", "").replace(" ", "");
-    final int named = bookIndex(name);
-    final int c = row(named >= 0 ? named : bookIndex(numbered(name)), Integer.parseInt(m.group(2)));
+    // "isaiah" is a book as it stands; "ijohn" and "firstjohn" are one once numbered.
+    final int bookNo = Math.max(bookIndex(name), bookIndex(numbered(name)));
+    final int c = row(bookNo, Integer.parseInt(m.group(2)));
     if (c < 0) return Optional.empty();
     final Range whole = new Range(first[c], first[c] + count[c] - 1);
     if (m.group(3) == null) return Optional.of(new Lookup(ref(whole), whole, null));
@@ -268,12 +269,13 @@ public class Canon {
     return range.first() <= range.last() ? Optional.of(range) : Optional.empty();
   }
 
-  /** A book by its name without spaces, an abbreviation or its first letters; -1 for none. */
+  /**
+   * A book by an abbreviation, or by its name without spaces or the first letters of it (three or
+   * more: no book's whole name begins an earlier book's); -1 for none.
+   */
   static int bookIndex(final String name) {
     final String alias = ALIASES.get(name);
-    for (int i = 0; i < BOOKS.size(); i++) {
-      if (BOOKS.get(i).equals(alias) || compact(i).equals(name)) return i;
-    }
+    if (alias != null) return BOOKS.indexOf(alias);
     for (int i = 0; i < BOOKS.size() && name.length() >= 3; i++) {
       if (compact(i).startsWith(name)) return i;
     }

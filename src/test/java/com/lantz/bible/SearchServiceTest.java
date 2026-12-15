@@ -36,8 +36,8 @@ class SearchServiceTest {
 
   /**
    * A Qdrant that answers each search from a list by what the search asks for: "kjv/verse",
-   * "web/passage", "kjv/phrase:the words", "web/text:the words", "kjv/among". Every verse has the
-   * words "kjv 7" and "web 7".
+   * "web/passage", "kjv/phrase:the words", "web/text:the words", "kjv/among:4,5,6,7" (the verses to
+   * rank). Every verse has the words "kjv 7" and "web 7".
    */
   private static final class FakeQdrant extends QdrantClient {
     private final Map<String, List<Found>> answers = new HashMap<>();
@@ -61,7 +61,11 @@ class SearchServiceTest {
       final String using = search.path("using").asText();
       final JsonNode must = search.path("filter").path("must").path(0);
       final JsonNode match = must.path("match");
-      if (must.has("has_id")) return using + "/among";
+      if (must.has("has_id")) {
+        final List<String> ids = new ArrayList<>();
+        must.path("has_id").forEach(id -> ids.add(id.asText()));
+        return using + "/among:" + String.join(",", ids);
+      }
       if (match.has("phrase")) return using + "/phrase:" + match.path("phrase").asText();
       if (match.has("text")) return using + "/text:" + match.path("text").asText();
       return using + "/" + match.path("value").asText();
@@ -112,6 +116,8 @@ class SearchServiceTest {
     assertThat(search.search("?!")).isEqualTo(new Search("search", false, List.of()));
     assertThat(search.search("\"\"")).isEqualTo(new Search("search", false, List.of()));
     assertThat(search.search("\"?\"")).isEqualTo(new Search("search", true, List.of()));
+    assertThat(search.search("?!\"")).isEqualTo(new Search("search", false, List.of()));
+    assertThat(search.search("\"?!")).isEqualTo(new Search("search", false, List.of()));
     verifyNoInteractions(embedder);
     assertThat(qdrant.runs).isEmpty();
   }
@@ -180,8 +186,8 @@ class SearchServiceTest {
     qdrant.answer("web/verse", 200, 300);
     qdrant.passages("kjv/passage", new Found(400, 403));
     qdrant.passages("web/passage", new Found(500, 503));
-    qdrant.answer("kjv/among", 402, 400);
-    qdrant.answer("web/among", 501);
+    qdrant.answer("kjv/among:400,401,402,403", 402, 400);
+    qdrant.answer("web/among:500,501,502,503", 501);
     qdrant.answer("kjv/phrase:love thy neighbour", 600);
     qdrant.answer("kjv/text:love thy neighbour", 600, 100);
     qdrant.answer("web/text:love thy neighbour", 100, 700);
@@ -199,7 +205,7 @@ class SearchServiceTest {
                 "kjv/phrase:love thy neighbour",
                 "kjv/text:love thy neighbour",
                 "web/text:love thy neighbour"),
-            List.of("kjv/among", "web/among"));
+            List.of("kjv/among:400,401,402,403", "web/among:500,501,502,503"));
     // 100 has the words and is close in meaning; 600 and 700 have the words (700 in today's
     // English); 200 is close in both wordings; 402 and 501 are their passages' best verses.
     assertThat(found.hits())
@@ -216,17 +222,18 @@ class SearchServiceTest {
 
   @Test
   void versesNextToEachOtherAreOnePlaceInsideTheirChapter() throws Exception {
-    qdrant.answer("kjv/verse", 100, 101, 99, 103, 30, 31);
+    qdrant.answer("kjv/verse", 100, 101, 99, 103, 96, 30, 31);
     qdrant.passages("kjv/passage", new Found(400, 403));
     qdrant.noModern.add(100);
     qdrant.missing.add(98);
 
     final List<Hit> hits = search.search("peace").hits();
 
-    assertThat(qdrant.runs.get(1)).containsExactly("kjv/among");
+    assertThat(qdrant.runs.get(1)).containsExactly("kjv/among:400,401,402,403");
     assertThat(hits)
         .extracting(Hit::ref)
-        .containsExactly("Genesis 4:20-22", "Genesis 4:24", "Genesis 1:31", "Genesis 2:1");
+        .containsExactly(
+            "Genesis 4:20-22", "Genesis 4:24", "Genesis 4:17", "Genesis 1:31", "Genesis 2:1");
     assertThat(hits.get(0).verses())
         .containsExactly(
             new Line("20", "kjv 99", true, "web 99"),
@@ -234,8 +241,23 @@ class SearchServiceTest {
             new Line("22", "kjv 101", true, "web 101"),
             new Line("23", "kjv 102", false, null));
     assertThat(numbers(hits.get(1))).containsExactly("23", "24", "25");
-    assertThat(numbers(hits.get(2))).containsExactly("30", "31");
-    assertThat(numbers(hits.get(3))).containsExactly("1", "2");
+    assertThat(numbers(hits.get(2))).containsExactly("16", "17", "18");
+    assertThat(numbers(hits.get(3))).containsExactly("30", "31");
+    assertThat(numbers(hits.get(4))).containsExactly("1", "2");
+  }
+
+  @Test
+  void eachPassageStandsForTheVerseInsideItThatIsClosest() throws Exception {
+    qdrant.passages("kjv/passage", new Found(400, 403), new Found(410, 413), new Found(420, 423));
+    // Ranked over all three passages' verses: each passage takes the first that is its own.
+    qdrant.answer(
+        "kjv/among:400,401,402,403,410,411,412,413,420,421,422,423", 412, 403, 420, 400, 421);
+
+    final List<Hit> hits = search.search("peace").hits();
+
+    assertThat(hits)
+        .extracting(Hit::ref)
+        .containsExactly(CANON.ref(403), CANON.ref(412), CANON.ref(420));
   }
 
   @Test
@@ -243,11 +265,11 @@ class SearchServiceTest {
     qdrant.answer(
         "kjv/verse", 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000, 2100, 1001);
     qdrant.passages("web/passage", new Found(5000, 5003));
-    qdrant.answer("web/among", 5002);
+    qdrant.answer("web/among:5000,5001,5002,5003", 5002);
 
     final List<Hit> hits = search.search("peace").hits();
 
-    assertThat(qdrant.runs.get(1)).containsExactly("web/among");
+    assertThat(qdrant.runs.get(1)).containsExactly("web/among:5000,5001,5002,5003");
     assertThat(hits).hasSize(SearchService.PLACES);
     assertThat(hits.get(0).ref()).isEqualTo("Genesis 34:20-21");
     assertThat(hits.get(1).ref()).isEqualTo(CANON.ref(5002));

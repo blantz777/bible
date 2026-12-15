@@ -3,6 +3,7 @@ package com.lantz.bible;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.MissingNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.URI;
@@ -16,7 +17,6 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
-import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 
 /**
@@ -104,7 +104,7 @@ public class QdrantClient {
   /** One search of a batch: these verses, the closest to the question first. */
   public ObjectNode among(
       final float[] question, final Wording wording, final Collection<Integer> ids) {
-    final ObjectNode search = search(question, wording, ids.size(), null);
+    final ObjectNode search = nearest(question, wording, ids.size());
     search.putObject("filter").putArray("must").addObject().set("has_id", mapper.valueToTree(ids));
     return search;
   }
@@ -161,12 +161,13 @@ public class QdrantClient {
    */
   public Map<Integer, Verse> words(final Collection<Integer> ids)
       throws IOException, InterruptedException {
-    final Map<Integer, Verse> verses = new HashMap<>();
-    if (ids.isEmpty()) return verses;
     final ObjectNode body = mapper.createObjectNode().put("with_vector", false);
     body.set("ids", mapper.valueToTree(ids));
     body.putArray("with_payload").add("text").add("modern");
-    for (final JsonNode point : post("/points", body)) {
+    // No verses asked for is no request.
+    final JsonNode points = ids.isEmpty() ? MissingNode.getInstance() : post("/points", body);
+    final Map<Integer, Verse> verses = new HashMap<>();
+    for (final JsonNode point : points) {
       verses.put(point.path("id").asInt(), verse(point));
     }
     return verses;
@@ -207,15 +208,18 @@ public class QdrantClient {
     return new Verse(payload.path("text").asText(), payload.path("modern").asText());
   }
 
+  /** The points nearest a question in one wording, of those a condition lets through. */
   private ObjectNode search(
-      final float[] question,
-      final Wording wording,
-      final int limit,
-      final @Nullable ObjectNode must) {
+      final float[] question, final Wording wording, final int limit, final ObjectNode must) {
+    final ObjectNode search = nearest(question, wording, limit);
+    search.putObject("filter").putArray("must").add(must);
+    return search;
+  }
+
+  private ObjectNode nearest(final float[] question, final Wording wording, final int limit) {
     final ObjectNode search = mapper.createObjectNode().put("using", wording.vector);
     final ArrayNode vector = search.put("limit", limit).putArray("query");
     for (final float x : question) vector.add(x);
-    if (must != null) search.putObject("filter").putArray("must").add(must);
     return search;
   }
 

@@ -64,7 +64,7 @@ public class BibleController {
   @GetMapping("/search")
   public ResponseEntity<Object> search(@RequestParam(defaultValue = "") final String q)
       throws InterruptedException {
-    final String question = q.length() > LONGEST_QUESTION ? q.substring(0, LONGEST_QUESTION) : q;
+    final String question = q.substring(0, Math.min(q.length(), LONGEST_QUESTION));
     return answer(() -> search.search(question));
   }
 

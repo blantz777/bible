@@ -36,10 +36,8 @@ class CanonTest {
   void knowsWhichVersesShareAChapter() {
     assertThat(CANON.sameChapter(0, 30)).isTrue();
     assertThat(CANON.sameChapter(30, 31)).isFalse();
-    assertThat(CANON.sameChapter(-1, 0)).isFalse();
-    assertThat(CANON.sameChapter(0, -1)).isFalse();
-    assertThat(CANON.sameChapter(LAST + 1, LAST)).isFalse();
-    assertThat(CANON.sameChapter(LAST, LAST + 1)).isFalse();
+    assertThat(CANON.sameChapter(31, 30)).isFalse();
+    assertThat(CANON.sameChapter(JOHN_3_16, JOHN_3_16)).isTrue();
   }
 
   @Test
@@ -61,6 +59,21 @@ class CanonTest {
     assertThat(CANON.ref(new Range(JOHN_3_16, JOHN_3_16 + 2))).isEqualTo("John 3:16-18");
     assertThat(CANON.ref(new Range(31, 55))).isEqualTo("Genesis 2");
     assertThat(CANON.ref(new Range(29, 32))).isEqualTo("Genesis 1:30-2:2");
+  }
+
+  @Test
+  void readsItsNumberingFromTheFileItIsGiven() {
+    // Genesis 1 with 3 verses, Genesis 2 with 2, Exodus 1 with 4.
+    final Canon small = new Canon(Fixtures.stream("0\t1\t3\t0\n0\t2\t2\t3\n1\t1\t4\t5\n"));
+
+    assertThat(small.size()).isEqualTo(9);
+    assertThat(small.ref(2)).isEqualTo("Genesis 1:3");
+    assertThat(small.ref(4)).isEqualTo("Genesis 2:2");
+    assertThat(small.ref(8)).isEqualTo("Exodus 1:4");
+    assertThat(small.chapterOf(4)).isEqualTo(new Range(3, 4));
+    assertThat(small.lookup("exodus 1:2").map(Lookup::asked)).contains(new Range(6, 6));
+    assertThat(small.lookup("exodus 2")).isEmpty();
+    assertThat(new Canon().size()).isEqualTo(31_102);
   }
 
   @Test
@@ -87,6 +100,10 @@ class CanonTest {
 
   @ParameterizedTest
   @CsvSource({
+    "Genesis 1, Genesis 1",
+    "gen 1:1, Genesis 1:1",
+    "job 1:21, Job 1:21",
+    "isa 40:31, Isaiah 40:31",
     "ps 23, Psalm 23",
     "Psalm 23:1, Psalm 23:1",
     "psalms 119:105, Psalm 119:105",
@@ -137,6 +154,12 @@ class CanonTest {
     assertThat(CANON.range("Genesis 1:30-2:2")).contains(new Range(29, 32));
     assertThat(CANON.range("1 John 4:8").map(CANON::ref)).contains("1 John 4:8");
     assertThat(CANON.range("Psalm 23").map(CANON::ref)).contains("Psalm 23");
+    // To the very ends of chapters, and from the Bible's first chapter.
+    assertThat(CANON.range("Genesis 1")).contains(new Range(0, 30));
+    assertThat(CANON.range("Genesis 1:1-2")).contains(new Range(0, 1));
+    assertThat(CANON.range("Genesis 1:31")).contains(new Range(30, 30));
+    assertThat(CANON.range("Genesis 1:30-31")).contains(new Range(29, 30));
+    assertThat(CANON.range("Genesis 1:31-2:25")).contains(new Range(30, 55));
   }
 
   @ParameterizedTest
@@ -149,6 +172,10 @@ class CanonTest {
         "Luke 15:11-0",
         "Luke 15:11-99",
         "Luke 15:11-99:2",
+        "Luke 15:0-5",
+        "Luke 15:40-17:5",
+        "Luke 15:11-16:0",
+        "Luke 15:11-16:99",
         "Luke 15:20-10",
         "Luke",
         "",
@@ -163,6 +190,10 @@ class CanonTest {
     assertThat(Canon.bookIndex("gen")).isZero();
     assertThat(Canon.bookIndex("ps")).isEqualTo(18);
     assertThat(Canon.bookIndex("1john")).isEqualTo(61);
+    assertThat(Canon.bookIndex("john")).isEqualTo(42);
+    assertThat(Canon.bookIndex("jude")).isEqualTo(64);
+    assertThat(Canon.bookIndex("job")).isEqualTo(17);
+    assertThat(Canon.bookIndex("phil")).isEqualTo(49);
     assertThat(Canon.bookIndex("ge")).isEqualTo(-1);
     assertThat(Canon.bookIndex("nowhere")).isEqualTo(-1);
   }

@@ -103,6 +103,9 @@ class DailyServiceTest {
     verify(qdrant).daily(place(DATE.plusDays(1)));
     assertThat(place(DATE)).isNotEqualTo(place(DATE.plusDays(1))).isBetween(0, POOL - 1);
     assertThat(place(LocalDate.of(1900, 1, 1))).isBetween(0, POOL - 1);
+    // SplitMix64's own values: a change to the mixing would move every day's verse.
+    assertThat(DailyService.mix(1)).isEqualTo(-2_152_535_657_050_944_081L);
+    assertThat(DailyService.mix(20_801)).isEqualTo(5_978_926_814_410_453_825L);
   }
 
   @Test
@@ -222,8 +225,11 @@ class DailyServiceTest {
 
   @Test
   void aVerseThatDoesNotExistHasNoneLikeIt() throws Exception {
+    when(qdrant.like(0, 40)).thenReturn(List.of(5000));
+    assertThat(daily.like(0).verses()).hasSize(1);
     assertThat(daily.like(-1).verses()).isEmpty();
     assertThat(daily.like(CANON.size()).verses()).isEmpty();
-    verify(qdrant, never()).like(anyInt(), anyInt());
+    verify(qdrant, never()).like(-1, 40);
+    verify(qdrant, never()).like(CANON.size(), 40);
   }
 }
