@@ -4,6 +4,8 @@
 
 A verse of the day and a Bible search, one page with two views, on port 8093.
 
+**Try it: [www.blantz.net/verse](https://www.blantz.net/verse/)** for the verse of the day, **[www.blantz.net/bible](https://www.blantz.net/bible/)** for the search.
+
 - **Today**: one verse a day, from about 2,750 that can stand alone. A `@Scheduled` job picks it
   once a day in the early hours (`bible.daily-cron`, 00:05 by the machine's clock) and the app
   keeps it until the next pick, so everyone sees the same verse all day. The date itself chooses
