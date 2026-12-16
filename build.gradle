@@ -29,6 +29,8 @@ dependencies {
     // Jackson 2 (build-logic README, "Spring Boot 4 and Jackson").
     implementation 'org.springframework.boot:spring-boot-jackson2'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    // The Host check every app has (cluster-build#44): app-commons registers it by itself.
+    runtimeOnly 'com.lantz:app-commons:1.0.0-SNAPSHOT'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.wiremock:wiremock-standalone:3.0.1'
     testImplementation testFixtures('com.lantz:app-commons:1.0.0-SNAPSHOT')    // TestNet (the apps' shared test helpers)
