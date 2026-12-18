@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 """Fills the Qdrant collection the bible app reads.
 
 One point per verse (id 0..31,101 in Bible order) and one per passage (a window of 4 verses, a new

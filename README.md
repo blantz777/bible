@@ -82,3 +82,7 @@ one release. `./restart.sh` restarts and waits for the health endpoint.
 The page and its API use relative paths, so a reverse proxy can serve the app under any path
 (`/bible/`) by passing that path on to `http://defiant.blantz.net:8093/`. `?q=` in the address
 opens the search, so a link to `/bible/?q=` is a link to the search.
+
+## Licence
+
+This project is licensed under the GNU General Public License, version 3 or later (GPL-3.0-or-later). See [LICENSE](LICENSE).

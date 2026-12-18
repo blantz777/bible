@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Brian Lantz
+
 // The Bible app's page, two views: the verse of the day (with the verses around it, verses like
 // it, and other days) and a search (a reference, words in quotes, or a question). The address
 // brings a view back: "?date=2026-12-01" is that day's verse, "?q=worry" a search.

@@ -1,4 +1,7 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Brian Lantz
+
 # Starts the Bible app in the foreground (launchd supervises it:
 # deploy/com.lantz.bible.plist). Runs the jar next to this script (deployed: ~/ai-env/bible)
 # or build/libs (dev).
