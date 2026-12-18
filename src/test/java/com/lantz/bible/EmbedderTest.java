@@ -64,6 +64,29 @@ class EmbedderTest {
   }
 
   @Test
+  void sendsNoKeyWhenThereIsNone() throws Exception {
+    server.stubFor(post("/embed").willReturn(okJson("[[1]]")));
+
+    embedder.embed("worry");
+
+    server.verify(postRequestedFor(urlEqualTo("/embed")).withoutHeader("Authorization"));
+  }
+
+  @Test
+  void sendsTheKeyAsABearerTokenWhenThereIsOne() throws Exception {
+    server.stubFor(post("/embed").willReturn(okJson("[[1]]")));
+    final Embedder keyed =
+        new Embedder(
+            Fixtures.props("http://" + TestNet.LOOPBACK + ":" + server.port(), "", "s3cret"));
+
+    keyed.embed("worry");
+
+    server.verify(
+        postRequestedFor(urlEqualTo("/embed"))
+            .withHeader("Authorization", equalTo("Bearer s3cret")));
+  }
+
+  @Test
   void aRefusalIsAnError() {
     server.stubFor(post("/embed").willReturn(aResponse().withStatus(503)));
 

@@ -38,7 +38,9 @@ A run replaces the collection and writes `src/main/resources/bible/chapters.tsv`
 the app reads; the rules for a verse of the day are in that script (`is_daily`).
 
 A question's vector comes from the reranker's `/embed` (`cluster.reranker.url`, loopback on
-defiant), the same model. Without it a reference still works; a search answers 503.
+defiant; from another machine, `mini2`, `bible.embed-url` is the reranker's LAN address and
+`bible.embed-key` the key it wants: the file `reranker.api-key` in the secrets folder), the same
+model. Without it a reference still works; a search answers 503.
 
 ## The lists (edit by hand)
 

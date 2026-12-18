@@ -26,6 +26,8 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param collection the collection load/load_bible.py fills
  * @param timeoutSeconds how long one request to Qdrant or the embedder may take
  * @param embedUrl the embedding service's {@code /embed} (the reranker, Qwen3-Embedding-0.6B)
+ * @param embedKey the key {@code /embed} wants from a caller on another machine (the reranker's
+ *     {@code --api-key-file}); blank sends none, as for a reranker on this machine
  * @param embedInstruction what is put before a question so the model reads it as a search
  * @param namedShown how many verses of a story known by name are shown before "goes on to"
  * @param topicShown the same for one of a topic's passages
@@ -38,6 +40,7 @@ public record BibleProperties(
     @DefaultValue("bible") String collection,
     @DefaultValue("15") long timeoutSeconds,
     @DefaultValue("http://localhost:8090/embed") String embedUrl,
+    @DefaultValue("") String embedKey,
     @DefaultValue("") String embedInstruction,
     @DefaultValue("30") int namedShown,
     @DefaultValue("12") int topicShown,

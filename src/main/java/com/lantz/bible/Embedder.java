@@ -55,12 +55,15 @@ public class Embedder {
   public float[] embed(final String question) throws IOException, InterruptedException {
     final ObjectNode body = mapper.createObjectNode().put("normalize", true).put("truncate", true);
     body.putArray("inputs").add(props.embedInstruction() + question);
-    final HttpRequest request =
+    final HttpRequest.Builder builder =
         HttpRequest.newBuilder(URI.create(props.embedUrl()))
             .timeout(Duration.ofSeconds(props.timeoutSeconds()))
             .header("Content-Type", "application/json")
-            .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)))
-            .build();
+            .POST(HttpRequest.BodyPublishers.ofString(mapper.writeValueAsString(body)));
+    if (!props.embedKey().isBlank()) {
+      builder.header("Authorization", "Bearer " + props.embedKey());
+    }
+    final HttpRequest request = builder.build();
     final HttpResponse<String> res = http.send(request, HttpResponse.BodyHandlers.ofString());
     if (res.statusCode() != 200) {
       throw new IOException("Embedding error: HTTP " + res.statusCode());

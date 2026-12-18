@@ -38,6 +38,8 @@ dependencies {
 
 appConventions {
     coverageExcludes = ['**/BibleApplication.class']
+    // The image's heap ceiling, the same as run.sh's (cluster-build#56).
+    containerJvmFlags = ['-Xmx256m', '-XX:+ExitOnOutOfMemoryError']
 }
 
 // ── The page (frontend/) ────────────────────────────────────────────────────────────

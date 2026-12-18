@@ -50,6 +50,7 @@ class BibleApplicationTest {
     assertThat(props.collection()).isEqualTo("bible");
     assertThat(props.timeoutSeconds()).isEqualTo(15);
     assertThat(props.embedUrl()).isEqualTo("http://localhost:8090/embed");
+    assertThat(props.embedKey()).isEmpty();
     assertThat(props.embedInstruction())
         .isEqualTo(
             "Instruct: Given a question or a topic, retrieve Bible verses that speak to it\n"
