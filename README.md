@@ -74,15 +74,16 @@ Settings are `bible.*` in `application.properties`.
 
 ## Deploy
 
-On defiant under launchd (`com.lantz.bible`, `deploy/com.lantz.bible.plist`; its header has the
-one-time install). `./deploy.sh` checks, builds, keeps the jar as a release in `~/ai-env/bible`,
-restarts and smoke-tests (`cluster-build/ops/smoke.sh bible`); `./deploy.sh --rollback` goes back
-one release. `./restart.sh` restarts and waits for the health endpoint.
+A container on `mini2` since 2026-12-18 (cluster-build#56): `cluster-build/ops/container-deploy.sh bible`
+checks, builds the image if it isn't in the registry, starts it and smoke-tests it
+(`cluster-build/ops/smoke.sh bible`); `--rollback` goes back one image. Its stack is
+`cluster-build/ops/containers/mini2/bible/compose.yml`. It used to run on defiant under launchd;
+that service, its `deploy.sh` and its `deploy/` plist are gone.
 
 ## Under a path of another site
 
 The page and its API use relative paths, so a reverse proxy can serve the app under any path
-(`/bible/`) by passing that path on to `http://defiant.blantz.net:8093/`. `?q=` in the address
+(`/bible/`) by passing that path on to `http://10.0.1.253:8093/`. `?q=` in the address
 opens the search, so a link to `/bible/?q=` is a link to the search.
 
 ## Licence
