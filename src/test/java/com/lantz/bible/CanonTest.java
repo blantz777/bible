@@ -175,6 +175,9 @@ class CanonTest {
     assertThat(CANON.range("Genesis 1:31")).contains(new Range(30, 30));
     assertThat(CANON.range("Genesis 1:30-31")).contains(new Range(29, 30));
     assertThat(CANON.range("Genesis 1:31-2:25")).contains(new Range(30, 55));
+    // An end verse of 1 is the first verse of its chapter, not nothing.
+    assertThat(CANON.range("Genesis 1:30-2:1")).contains(new Range(29, 31));
+    assertThat(CANON.range("Genesis 1:1-1")).contains(new Range(0, 0));
   }
 
   @ParameterizedTest
