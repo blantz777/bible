@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Brian Lantz
 
 # Starts the Bible app in the foreground (launchd supervises it:
-# deploy/com.lantz.bible.plist). Runs the jar next to this script (deployed: ~/ai-env/bible)
+# deploy/net.blantz.bible.plist). Runs the jar next to this script (deployed: ~/ai-env/bible)
 # or build/libs (dev).
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
