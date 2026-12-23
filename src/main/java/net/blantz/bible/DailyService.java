@@ -13,14 +13,8 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.lantz.bible;
+package net.blantz.bible;
 
-import com.lantz.bible.Canon.Range;
-import com.lantz.bible.QdrantClient.Verse;
-import com.lantz.bible.Views.Daily;
-import com.lantz.bible.Views.Like;
-import com.lantz.bible.Views.Likes;
-import com.lantz.bible.Views.Line;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -30,6 +24,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
+import net.blantz.bible.Canon.Range;
+import net.blantz.bible.QdrantClient.Verse;
+import net.blantz.bible.Views.Daily;
+import net.blantz.bible.Views.Like;
+import net.blantz.bible.Views.Likes;
+import net.blantz.bible.Views.Line;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;

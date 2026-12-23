@@ -13,11 +13,11 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.lantz.bible;
+package net.blantz.bible;
 
-import static com.lantz.bible.Fixtures.CANON;
-import static com.lantz.bible.Fixtures.JOHN_3_16;
-import static com.lantz.bible.Fixtures.stream;
+import static net.blantz.bible.Fixtures.CANON;
+import static net.blantz.bible.Fixtures.JOHN_3_16;
+import static net.blantz.bible.Fixtures.stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -27,11 +27,6 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.lantz.bible.QdrantClient.Found;
-import com.lantz.bible.QdrantClient.Verse;
-import com.lantz.bible.Views.Hit;
-import com.lantz.bible.Views.Line;
-import com.lantz.bible.Views.Search;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -39,6 +34,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import net.blantz.bible.QdrantClient.Found;
+import net.blantz.bible.QdrantClient.Verse;
+import net.blantz.bible.Views.Hit;
+import net.blantz.bible.Views.Line;
+import net.blantz.bible.Views.Search;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

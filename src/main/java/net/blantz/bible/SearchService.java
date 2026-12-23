@@ -13,19 +13,9 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.lantz.bible;
+package net.blantz.bible;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.lantz.bible.Canon.Lookup;
-import com.lantz.bible.Canon.Range;
-import com.lantz.bible.Lists.Named;
-import com.lantz.bible.Lists.Topic;
-import com.lantz.bible.QdrantClient.Found;
-import com.lantz.bible.QdrantClient.Verse;
-import com.lantz.bible.QdrantClient.Wording;
-import com.lantz.bible.Views.Hit;
-import com.lantz.bible.Views.Line;
-import com.lantz.bible.Views.Search;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,6 +26,16 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import net.blantz.bible.Canon.Lookup;
+import net.blantz.bible.Canon.Range;
+import net.blantz.bible.Lists.Named;
+import net.blantz.bible.Lists.Topic;
+import net.blantz.bible.QdrantClient.Found;
+import net.blantz.bible.QdrantClient.Verse;
+import net.blantz.bible.QdrantClient.Wording;
+import net.blantz.bible.Views.Hit;
+import net.blantz.bible.Views.Line;
+import net.blantz.bible.Views.Search;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 

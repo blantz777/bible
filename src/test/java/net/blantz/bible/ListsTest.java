@@ -13,18 +13,18 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.lantz.bible;
+package net.blantz.bible;
 
-import static com.lantz.bible.Fixtures.CANON;
-import static com.lantz.bible.Fixtures.JOHN_3_16;
-import static com.lantz.bible.Fixtures.stream;
+import static net.blantz.bible.Fixtures.CANON;
+import static net.blantz.bible.Fixtures.JOHN_3_16;
+import static net.blantz.bible.Fixtures.stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.lantz.bible.Canon.Range;
-import com.lantz.bible.Lists.Named;
-import com.lantz.bible.Lists.Topic;
 import java.io.UncheckedIOException;
+import net.blantz.bible.Canon.Range;
+import net.blantz.bible.Lists.Named;
+import net.blantz.bible.Lists.Topic;
 import org.junit.jupiter.api.Test;
 
 class ListsTest {

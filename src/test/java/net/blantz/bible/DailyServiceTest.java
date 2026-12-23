@@ -13,10 +13,10 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.lantz.bible;
+package net.blantz.bible;
 
-import static com.lantz.bible.Fixtures.CANON;
-import static com.lantz.bible.Fixtures.JOHN_3_16;
+import static net.blantz.bible.Fixtures.CANON;
+import static net.blantz.bible.Fixtures.JOHN_3_16;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyCollection;
@@ -27,10 +27,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.lantz.bible.QdrantClient.Verse;
-import com.lantz.bible.Views.Daily;
-import com.lantz.bible.Views.Like;
-import com.lantz.bible.Views.Line;
 import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -41,6 +37,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 import java.util.Set;
+import net.blantz.bible.QdrantClient.Verse;
+import net.blantz.bible.Views.Daily;
+import net.blantz.bible.Views.Like;
+import net.blantz.bible.Views.Line;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

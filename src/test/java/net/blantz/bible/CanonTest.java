@@ -13,16 +13,16 @@
  * You should have received a copy of the GNU General Public License along with
  * this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.lantz.bible;
+package net.blantz.bible;
 
-import static com.lantz.bible.Fixtures.CANON;
-import static com.lantz.bible.Fixtures.JOHN_3_16;
+import static net.blantz.bible.Fixtures.CANON;
+import static net.blantz.bible.Fixtures.JOHN_3_16;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.lantz.bible.Canon.Lookup;
-import com.lantz.bible.Canon.Range;
 import java.io.UncheckedIOException;
+import net.blantz.bible.Canon.Lookup;
+import net.blantz.bible.Canon.Range;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
