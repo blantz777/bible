@@ -17,15 +17,18 @@ package net.blantz.bible;
 
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.LongSupplier;
 import net.blantz.bible.Canon.Lookup;
 import net.blantz.bible.Canon.Range;
 import net.blantz.bible.Lists.Named;
@@ -37,6 +40,9 @@ import net.blantz.bible.Views.Hit;
 import net.blantz.bible.Views.Line;
 import net.blantz.bible.Views.Search;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -51,6 +57,11 @@ import org.springframework.stereotype.Service;
  * </ul>
  *
  * Every result is the text itself: no model writes anything.
+ *
+ * <p>A question's meaning needs the embedding service. Without it the question is still searched by
+ * its words ({@link Search#wordsOnly}). The answers to recent questions are kept ({@link Recent}),
+ * so a question asked again asks neither the embedding service nor Qdrant; an answer by words alone
+ * is not kept, so the whole one is had as soon as the service is back.
  */
 @Service
 public class SearchService {
@@ -68,6 +79,10 @@ public class SearchService {
   private static final double WORDS_WEIGHT = 3;
 
   private static final String SEARCH = "search";
+  private static final String PHRASE = "phrase";
+  private static final String TEXT = "text";
+
+  private static final Logger LOG = LoggerFactory.getLogger(SearchService.class);
 
   /** What a question's searches found: the verses, best first, and those that have its words. */
   private record Ranked(List<Integer> order, Set<Integer> words, Set<Integer> modernWords) {}
@@ -97,29 +112,54 @@ public class SearchService {
   private final Canon canon;
   private final Lists lists;
   private final BibleProperties props;
+  private final Recent<Search> recent;
 
+  @Autowired
   public SearchService(
       final QdrantClient qdrant,
       final Embedder embedder,
       final Canon canon,
       final Lists lists,
       final BibleProperties props) {
+    this(qdrant, embedder, canon, lists, props, System::currentTimeMillis);
+  }
+
+  /** The service with a clock of its own, for tests. */
+  SearchService(
+      final QdrantClient qdrant,
+      final Embedder embedder,
+      final Canon canon,
+      final Lists lists,
+      final BibleProperties props,
+      final LongSupplier now) {
     this.qdrant = qdrant;
     this.embedder = embedder;
     this.canon = canon;
     this.lists = lists;
     this.props = props;
+    this.recent =
+        new Recent<>(props.cacheSize(), Duration.ofMinutes(props.cacheMinutes()).toMillis(), now);
   }
 
   /**
-   * Answers a question.
+   * Answers a question: from the recent answers if it was asked a while ago, however it was spaced
+   * or capitalised then.
    *
-   * @throws IOException if Qdrant or the embedder can't be reached
+   * @throws IOException if Qdrant can't be reached
    * @throws InterruptedException if interrupted while waiting
    */
   public Search search(final String raw) throws IOException, InterruptedException {
     final String question = raw.trim();
     if (question.isEmpty()) return new Search("empty", false, List.of());
+    final String asked = question.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    final Optional<Search> before = recent.get(asked);
+    if (before.isPresent()) return before.get();
+    final Search found = find(question);
+    if (!found.wordsOnly()) recent.put(asked, found);
+    return found;
+  }
+
+  private Search find(final String question) throws IOException, InterruptedException {
     final Optional<Lookup> lookup = canon.lookup(question);
     if (lookup.isPresent()) return reference(lookup.get());
 
@@ -128,8 +168,11 @@ public class SearchService {
     final String plain = question.replace("\"", "").trim();
     if (Words.of(plain).isEmpty()) return new Search(SEARCH, exact, List.of());
 
-    final float[] vector = embedder.embed(plain);
-    final Ranked ranked = exact ? exactly(vector, plain) : broadly(vector, plain);
+    final Optional<float[]> vector = vector(plain);
+    final Ranked ranked =
+        vector.isEmpty()
+            ? byWords(plain, exact)
+            : exact ? exactly(vector.get(), plain) : broadly(vector.get(), plain);
 
     // A story asked for by name, then the passages chosen for the question's subject; words in
     // quotes ask for neither.
@@ -158,7 +201,43 @@ public class SearchService {
     final List<Hit> hits = new ArrayList<>();
     chosen.forEach(c -> hits.add(passage(c, words)));
     places.forEach(p -> hits.add(found(p, ranked, words)));
-    return new Search(SEARCH, exact, hits);
+    return new Search(SEARCH, exact, hits, vector.isEmpty());
+  }
+
+  /** A question's vector, or none when the embedding service can't give one. */
+  private Optional<float[]> vector(final String plain) throws InterruptedException {
+    try {
+      return Optional.of(embedder.embed(plain));
+    } catch (final IOException e) {
+      LOG.warn("No vector, searching by words alone: {}", e.toString());
+      return Optional.empty();
+    }
+  }
+
+  /**
+   * A question with no vector: the verses with its words as written, then (unless in quotes) those
+   * with every word in any order, then the same in today's English; each list in the Bible's order.
+   */
+  private Ranked byWords(final String plain, final boolean exact)
+      throws IOException, InterruptedException {
+    final String wanted = exact ? "" : String.join(" ", Words.wanted(plain));
+    final List<ObjectNode> searches = new ArrayList<>();
+    searches.add(qdrant.havingWords(Wording.KJV, PHRASE, String.join(" ", Words.of(plain)), EACH));
+    if (!wanted.isEmpty()) {
+      searches.add(qdrant.havingWords(Wording.KJV, TEXT, wanted, EACH));
+      searches.add(qdrant.havingWords(Wording.WEB, TEXT, wanted, EACH));
+    }
+    final List<List<Found>> found = qdrant.run(searches);
+    final Set<Integer> words = new LinkedHashSet<>(ids(found.get(0)));
+    final Set<Integer> modernWords = new LinkedHashSet<>();
+    if (!wanted.isEmpty()) {
+      words.addAll(ids(found.get(1)));
+      modernWords.addAll(ids(found.get(2)));
+      modernWords.removeAll(words);
+    }
+    final List<Integer> order = new ArrayList<>(words);
+    order.addAll(modernWords);
+    return new Ranked(order, words, modernWords);
   }
 
   /** A reference: its verses, with those asked for marked. */
@@ -184,7 +263,7 @@ public class SearchService {
     final List<Integer> order =
         ids(
             qdrant
-                .run(List.of(qdrant.withWords(vector, Wording.KJV, "phrase", phrase, EACH)))
+                .run(List.of(qdrant.withWords(vector, Wording.KJV, PHRASE, phrase, EACH)))
                 .get(0));
     return new Ranked(order, Set.copyOf(order), Set.of());
   }
@@ -199,10 +278,10 @@ public class SearchService {
     searches.add(qdrant.passages(vector, Wording.KJV, EACH));
     searches.add(qdrant.passages(vector, Wording.WEB, EACH));
     searches.add(
-        qdrant.withWords(vector, Wording.KJV, "phrase", String.join(" ", Words.of(plain)), EACH));
+        qdrant.withWords(vector, Wording.KJV, PHRASE, String.join(" ", Words.of(plain)), EACH));
     if (!wanted.isEmpty()) {
-      searches.add(qdrant.withWords(vector, Wording.KJV, "text", wanted, EACH));
-      searches.add(qdrant.withWords(vector, Wording.WEB, "text", wanted, EACH));
+      searches.add(qdrant.withWords(vector, Wording.KJV, TEXT, wanted, EACH));
+      searches.add(qdrant.withWords(vector, Wording.WEB, TEXT, wanted, EACH));
     }
     final List<List<Found>> found = qdrant.run(searches);
 

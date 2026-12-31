@@ -40,7 +40,16 @@ the app reads; the rules for a verse of the day are in that script (`is_daily`).
 A question's vector comes from the reranker's `/embed` (`cluster.reranker.url`, loopback on
 defiant; from another machine, `mini2`, `bible.embed-url` is the reranker's LAN address and
 `bible.embed-key` the key it wants: the file `reranker.api-key` in the secrets folder), the same
-model. Without it a reference still works; a search answers 503.
+model. Without it a reference still works, and any other question is searched by its words
+alone: the verses with the words as written, then those with every word, then the same in
+today's English, each in the Bible's order, after the stories and passages the lists name. The
+answer says so (`wordsOnly`) and the page shows a line over it.
+
+The answers to the last 500 questions are kept for an hour (`bible.cache-size`,
+`bible.cache-minutes`), so a question asked again, however spaced or capitalised, asks neither
+the embedding service nor Qdrant. An answer by words alone is not kept. One address may search
+30 times a minute (`bible.searches-per-minute`, app-commons' `AddressLimiter` on the address the
+reverse proxy saw); a search from the machine itself is not counted.
 
 ## The lists (edit by hand)
 
@@ -57,10 +66,10 @@ whose longest word or phrase is in the question.
 | `GET /api/today` | the verse of the day, as picked in the early hours |
 | `GET /api/today?date=2026-12-14` | that day's verse |
 | `GET /api/like?id=26136` | four verses close to that one, from elsewhere |
-| `GET /api/search?q=...` | `kind` (`empty`, `reference`, `search`), `exact`, `hits` |
+| `GET /api/search?q=...` | `kind` (`empty`, `reference`, `search`), `exact`, `hits`, `wordsOnly` |
 
-Errors are `{"error": "..."}`: 400 for what is not a date, 503 when Qdrant or the embedder can't
-be reached.
+Errors are `{"error": "..."}`: 400 for what is not a date, 429 for more searches in a minute than
+one address may make, 503 when Qdrant can't be reached.
 
 ## Build and run
 

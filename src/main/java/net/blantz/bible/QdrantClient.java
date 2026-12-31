@@ -116,6 +116,19 @@ public class QdrantClient {
     return search(question, wording, limit, match(wording.field, how, words));
   }
 
+  /**
+   * One search of a batch, with no question to be close to: the verses that have these words in one
+   * wording, in the Bible's order.
+   *
+   * @param how "text" for every word in any order, "phrase" for the words as written
+   */
+  public ObjectNode havingWords(
+      final Wording wording, final String how, final String words, final int limit) {
+    final ObjectNode search = mapper.createObjectNode().put("limit", limit);
+    search.putObject("filter").putArray("must").add(match(wording.field, how, words));
+    return search;
+  }
+
   /** One search of a batch: these verses, the closest to the question first. */
   public ObjectNode among(
       final float[] question, final Wording wording, final Collection<Integer> ids) {

@@ -115,6 +115,29 @@ class QdrantClientTest {
   }
 
   @Test
+  void searchesByWordsAloneWithNoQuestionToBeCloseTo() throws Exception {
+    server.stubFor(
+        post(BASE + "/query/batch")
+            .willReturn(okJson(result("[{\"points\":[{\"id\":9}]},{\"points\":[]}]"))));
+
+    final List<List<Found>> found =
+        qdrant.run(
+            List.of(
+                qdrant.havingWords(Wording.KJV, "phrase", "still small voice", 5),
+                qdrant.havingWords(Wording.WEB, "text", "be anxious", 40)));
+
+    assertThat(found).containsExactly(List.of(new Found(9, 9)), List.of());
+    server.verify(
+        postRequestedFor(urlEqualTo(BASE + "/query/batch"))
+            .withRequestBody(
+                equalToJson(
+                    "{\"searches\":[{\"limit\":5,\"filter\":{\"must\":[{\"key\":\"text\","
+                        + "\"match\":{\"phrase\":\"still small voice\"}}]}},"
+                        + "{\"limit\":40,\"filter\":{\"must\":[{\"key\":\"modern\","
+                        + "\"match\":{\"text\":\"be anxious\"}}]}}]}")));
+  }
+
+  @Test
   void searchesTheKingJamesWordsAsAPhrase() throws Exception {
     server.stubFor(post(BASE + "/query/batch").willReturn(okJson(result("[{\"points\":[]}]"))));
 

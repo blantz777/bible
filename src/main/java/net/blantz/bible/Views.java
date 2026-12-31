@@ -64,8 +64,16 @@ final class Views {
    * @param kind "empty", "reference" or "search"
    * @param exact whether the question was in quotes
    * @param hits the results, best first
+   * @param wordsOnly whether the question was searched by its words alone, because its meaning
+   *     could not be had (the embedding service was down)
    */
-  record Search(String kind, boolean exact, List<Hit> hits) {}
+  record Search(String kind, boolean exact, List<Hit> hits, boolean wordsOnly) {
+
+    /** An answer from a whole search. */
+    Search(final String kind, final boolean exact, final List<Hit> hits) {
+      this(kind, exact, hits, false);
+    }
+  }
 
   /**
    * A day's verse.

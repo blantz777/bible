@@ -21,12 +21,14 @@ import static net.blantz.bible.Fixtures.stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -39,6 +41,7 @@ import net.blantz.bible.QdrantClient.Verse;
 import net.blantz.bible.Views.Hit;
 import net.blantz.bible.Views.Line;
 import net.blantz.bible.Views.Search;
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -52,7 +55,8 @@ class SearchServiceTest {
   /**
    * A Qdrant that answers each search from a list by what the search asks for: "kjv/verse",
    * "web/passage", "kjv/phrase:the words", "web/text:the words", "kjv/among:4,5,6,7" (the verses to
-   * rank). Every verse has the words "kjv 7" and "web 7".
+   * rank), and with no question to be close to "words/text/phrase:the words",
+   * "words/modern/text:the words". Every verse has the words "kjv 7" and "web 7".
    */
   private static final class FakeQdrant extends QdrantClient {
     private final Map<String, List<Found>> answers = new HashMap<>();
@@ -76,6 +80,10 @@ class SearchServiceTest {
       final String using = search.path("using").asText();
       final JsonNode must = search.path("filter").path("must").path(0);
       final JsonNode match = must.path("match");
+      if (!search.has("query")) {
+        final String how = match.has("phrase") ? "phrase" : "text";
+        return "words/" + must.path("key").asText() + "/" + how + ":" + match.path(how).asText();
+      }
       if (must.has("has_id")) {
         final List<String> ids = new ArrayList<>();
         must.path("has_id").forEach(id -> ids.add(id.asText()));
@@ -107,6 +115,7 @@ class SearchServiceTest {
 
   private final FakeQdrant qdrant = new FakeQdrant();
   private final Embedder embedder = mock(Embedder.class);
+  private final long[] clock = {1_000};
   private SearchService search;
 
   @BeforeEach
@@ -118,7 +127,12 @@ class SearchServiceTest {
             embedder,
             CANON,
             new Lists(CANON, stream(NAMES), stream(TOPICS)),
-            Fixtures.props("http://unused", ""));
+            Fixtures.props("http://unused", ""),
+            () -> clock[0]);
+  }
+
+  private static List<Tuple> places(final Search found) {
+    return found.hits().stream().map(h -> Tuple.tuple(h.ref(), h.how())).toList();
   }
 
   private static List<String> numbers(final Hit hit) {
@@ -357,5 +371,103 @@ class SearchServiceTest {
     assertThat(numbers(hits.get(0))).containsExactly("30", "2:1");
     assertThat(numbers(hits.get(1))).containsExactly("1", "2");
     assertThat(hits.get(1).more()).isNull();
+  }
+
+  @Test
+  void aQuestionAskedAgainIsAnsweredFromTheLastAnswerHoweverItIsSpacedOrCapitalised()
+      throws Exception {
+    qdrant.answer("kjv/verse", 100);
+
+    final Search first = search.search("Be not  afraid");
+    qdrant.answer("kjv/verse", 200);
+
+    assertThat(search.search(" be NOT\tafraid ")).isSameAs(first);
+    assertThat(search.search("John 3:16")).isSameAs(search.search("john 3:16"));
+    verify(embedder, times(1)).embed(anyString());
+    assertThat(qdrant.runs).hasSize(1);
+  }
+
+  @Test
+  void anAnswerIsKeptOnlySoLongAndOnlySoManyAreKept() throws Exception {
+    qdrant.answer("kjv/verse", 100);
+    final Search first = search.search("peace");
+    clock[0] += 10 * 60_000 - 1;
+    assertThat(search.search("peace")).isSameAs(first);
+
+    // Ten minutes after it was first had it is worked out again.
+    clock[0] += 1;
+    final Search second = search.search("peace");
+    assertThat(second).isEqualTo(first).isNotSameAs(first);
+
+    // Three are kept: a fourth question puts out the one unasked for longest.
+    search.search("joy");
+    search.search("hope");
+    assertThat(search.search("peace")).isSameAs(second);
+    search.search("faith");
+    assertThat(search.search("peace")).isSameAs(second);
+    final int runs = qdrant.runs.size();
+    search.search("joy");
+    assertThat(qdrant.runs).hasSize(runs + 1);
+  }
+
+  @Test
+  void withoutTheEmbedderAQuestionIsSearchedByItsWordsAloneAndTheAnswerIsNotKept()
+      throws Exception {
+    when(embedder.embed(anyString())).thenThrow(new IOException("Embedding error: HTTP 503"));
+    qdrant.answer("words/text/phrase:a short story about light", 700);
+    qdrant.answer("words/text/text:short story light", 700, 600, 5000);
+    qdrant.answer("words/modern/text:short story light", 600, 800);
+
+    final Search found = search.search("a short story about light");
+
+    assertThat(found.wordsOnly()).isTrue();
+    assertThat(found.exact()).isFalse();
+    assertThat(qdrant.runs)
+        .containsExactly(
+            List.of(
+                "words/text/phrase:a short story about light",
+                "words/text/text:short story light",
+                "words/modern/text:short story light"));
+    // The story known by name and the topic's passages still come first; then the words as
+    // written, every word in any order, and the same in today's English.
+    assertThat(places(found))
+        .containsExactly(
+            Tuple.tuple("Genesis 1:30-2:2", "name"),
+            Tuple.tuple("Genesis 1:3-5", "topic"),
+            Tuple.tuple("John 3:16", "topic"),
+            Tuple.tuple(CANON.ref(700), "words"),
+            Tuple.tuple(CANON.ref(600), "words"),
+            Tuple.tuple(CANON.ref(5000), "words"),
+            Tuple.tuple(CANON.ref(800), "modern"));
+
+    // Asked again it is searched again, so the whole answer is had once the embedder is back.
+    search.search("a short story about light");
+    assertThat(qdrant.runs).hasSize(2);
+    verify(embedder, times(2)).embed("a short story about light");
+  }
+
+  @Test
+  void withoutTheEmbedderWordsInQuotesAndLittleWordsAreSearchedAsAPhraseOnly() throws Exception {
+    when(embedder.embed(anyString())).thenThrow(new IOException("timed out"));
+    qdrant.answer("words/text/phrase:short story light", 100, 101);
+    qdrant.answer("words/text/text:short story light", 900);
+
+    final Search quoted = search.search("\"Short story, light\"");
+    final Search little = search.search("what is the");
+
+    assertThat(quoted.exact()).isTrue();
+    assertThat(quoted.wordsOnly()).isTrue();
+    assertThat(places(quoted)).containsExactly(Tuple.tuple("Genesis 4:21-22", "words"));
+    assertThat(little).isEqualTo(new Search("search", false, List.of(), true));
+    assertThat(qdrant.runs)
+        .containsExactly(
+            List.of("words/text/phrase:short story light"),
+            List.of("words/text/phrase:what is the"));
+  }
+
+  @Test
+  void aWholeAnswerIsNotSearchedByWordsAlone() throws Exception {
+    assertThat(search.search("peace").wordsOnly()).isFalse();
+    assertThat(search.search("John 3:16").wordsOnly()).isFalse();
   }
 }

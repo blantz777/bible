@@ -127,6 +127,9 @@ const HOW = {
   meaning: 'Close in meaning',
 }
 
+/** Said over an answer that was searched by its words alone (the search by meaning was down). */
+const WORDS_ONLY = 'Searched by your words only for now: the search by meaning can’t be reached.'
+
 function hitHtml(h) {
   const how = h.topic ? `On ${h.topic.toLowerCase()}` : HOW[h.how]
   return '<div class="card result"><div class="result-head">' +
@@ -163,9 +166,10 @@ async function search(question) {
   }
   el('results').innerHTML = found.hits.map(hitHtml).join('')
   el('modern-toggle').classList.toggle('hidden', !found.hits.some(h => h.verses.some(v => v.modern)))
-  el('search-status').textContent = found.hits.length ? '' :
+  const nothing = found.hits.length ? '' :
     found.exact ? 'No verse has exactly those words.' :
     'Nothing found. Try other words, or a reference like John 3:16.'
+  el('search-status').textContent = [found.wordsOnly ? WORDS_ONLY : '', nothing].filter(Boolean).join(' ')
   window.scrollTo(0, 0)
 }
 

@@ -38,7 +38,8 @@ final class Fixtures {
 
   /** The same, with the key the embedding service wants from another machine. */
   static BibleProperties props(final String url, final String key, final String embedKey) {
-    return new BibleProperties(url, key, "bible", 2, url + "/embed", embedKey, "Q: ", 3, 2, 2);
+    return new BibleProperties(
+        url, key, "bible", 2, url + "/embed", embedKey, "Q: ", 3, 2, 2, 3, 10, 2);
   }
 
   static InputStream stream(final String text) {

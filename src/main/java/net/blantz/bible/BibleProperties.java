@@ -32,6 +32,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  * @param namedShown how many verses of a story known by name are shown before "goes on to"
  * @param topicShown the same for one of a topic's passages
  * @param topicPassages how many of a topic's passages are shown
+ * @param cacheSize how many recent questions' answers are kept; 0 keeps none
+ * @param cacheMinutes how long an answer is kept
+ * @param searchesPerMinute how many searches one address may make in a minute
  */
 @ConfigurationProperties(prefix = "bible")
 public record BibleProperties(
@@ -44,4 +47,7 @@ public record BibleProperties(
     @DefaultValue("") String embedInstruction,
     @DefaultValue("30") int namedShown,
     @DefaultValue("12") int topicShown,
-    @DefaultValue("5") int topicPassages) {}
+    @DefaultValue("5") int topicPassages,
+    @DefaultValue("500") int cacheSize,
+    @DefaultValue("60") int cacheMinutes,
+    @DefaultValue("30") int searchesPerMinute) {}

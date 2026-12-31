@@ -15,10 +15,14 @@
  */
 package net.blantz.bible;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Map;
+import net.blantz.appcommons.AddressLimiter;
+import net.blantz.appcommons.HomeNetwork;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -48,9 +52,14 @@ public class BibleController {
   private final DailyService daily;
   private final SearchService search;
 
-  public BibleController(final DailyService daily, final SearchService search) {
+  /** One address's searches in a minute; a search from this machine itself is not counted. */
+  private final AddressLimiter searches;
+
+  public BibleController(
+      final DailyService daily, final SearchService search, final BibleProperties props) {
     this.daily = daily;
     this.search = search;
+    this.searches = new AddressLimiter(props.searchesPerMinute(), Duration.ofMinutes(1));
   }
 
   /**
@@ -77,8 +86,13 @@ public class BibleController {
 
   /** A search: a reference, words in quotes, or a question in the asker's own words. */
   @GetMapping("/search")
-  public ResponseEntity<Object> search(@RequestParam(defaultValue = "") final String q)
+  public ResponseEntity<Object> search(
+      @RequestParam(defaultValue = "") final String q, final HttpServletRequest request)
       throws InterruptedException {
+    if (!HomeNetwork.direct(request) && !searches.allow(HomeNetwork.address(request))) {
+      return error(
+          HttpStatus.TOO_MANY_REQUESTS, "That is a lot of searches. Try again in a minute.");
+    }
     final String question = q.substring(0, Math.min(q.length(), LONGEST_QUESTION));
     return answer(() -> search.search(question));
   }

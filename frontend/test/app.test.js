@@ -205,6 +205,18 @@ describe('the search', () => {
     expect(fetchMock).toHaveBeenCalledTimes(calls)
   })
 
+  it('says so when a question was searched by its words alone', async () => {
+    const note = 'Searched by your words only for now: the search by meaning can’t be reached.'
+    await boot({
+      [searchUrl('worry')]: reply({ ...found(HITS), wordsOnly: true }),
+      [searchUrl('zzz')]: reply({ ...found([]), wordsOnly: true }),
+    }, '?q=worry')
+    expect(text('search-status')).toBe(note)
+    expect($('results').querySelectorAll('.result')).toHaveLength(HITS.length)
+    await ask('zzz')
+    expect(text('search-status')).toBe(`${note} Nothing found. Try other words, or a reference like John 3:16.`)
+  })
+
   it('shows today’s English when asked, and remembers', async () => {
     await boot({ [searchUrl('worry')]: reply(found(HITS)) }, '?q=worry')
     expect(visible('modern-toggle')).toBe(true)
