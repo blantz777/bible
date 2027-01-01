@@ -1,5 +1,7 @@
 # Bible
 
+![Bible: verse of the day, and search by reference, exact words or meaning, in the King James and World English texts](docs/banner.svg)
+
 ![The verse of the day, Isaiah 33:3, with four verses from elsewhere that say something close under it](docs/today.jpg)
 
 A verse of the day and a Bible search, one page with two views, on port 8093.
